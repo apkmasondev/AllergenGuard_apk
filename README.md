@@ -9,9 +9,11 @@ alergenów i diety użytkownika. Dane profilu oraz historia skanów pozostają n
 - skanowanie EAN/UPC przez Google Code Scanner bez uprawnienia `CAMERA`,
 - ręczne wpisanie kodu kreskowego,
 - analiza alergenów, śladów oraz diet: wegańskiej, wegetariańskiej i bezglutenowej,
-- jawny stan niepełnych danych zamiast zgadywania bezpieczeństwa,
+- ocena kompletności danych dopasowana do aktywnego profilu i wybranej diety,
+- jawny stan niepełnych danych zamiast zgadywania bezpieczeństwa produktu,
+- wartości odżywcze na 100 g oraz udział energii w ustawionym celu kalorycznym,
 - lokalny cache produktów i czytelny tryb offline,
-- lokalna historia skanów z filtrowaniem i usuwaniem,
+- lokalna historia skanów z wyszukiwaniem, filtrowaniem, ulubionymi i usuwaniem,
 - jasny i ciemny motyw oraz układy dostosowane do szerszych ekranów.
 
 ## Architektura
@@ -37,7 +39,7 @@ udostępnia niemutowalny `StateFlow`. UI nie korzysta bezpośrednio z DAO ani AP
 ## Dane i prywatność
 
 - Room jest źródłem prawdy dla profilu, produktów i historii.
-- Baza ma wersję 5; migracje są jawne, a schematy są eksportowane do `app/schemas`.
+- Baza ma wersję 7; migracje są jawne, a schematy są eksportowane do `app/schemas`.
 - Profil i historia są wykluczone z backupu oraz transferu między urządzeniami.
 - Wynik nie zastępuje etykiety produktu; brak informacji w Open Food Facts jest
   prezentowany jako `UNKNOWN`.
