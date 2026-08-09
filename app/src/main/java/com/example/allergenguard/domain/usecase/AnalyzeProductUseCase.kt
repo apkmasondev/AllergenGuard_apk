@@ -1,6 +1,7 @@
 package com.example.allergenguard.domain.usecase
 
 import com.example.allergenguard.domain.model.Allergen
+import com.example.allergenguard.domain.model.AllergenTagMatcher
 import com.example.allergenguard.domain.model.Diet
 import com.example.allergenguard.domain.model.DietCompatibility
 import com.example.allergenguard.domain.model.Product
@@ -12,11 +13,13 @@ import javax.inject.Inject
 
 class AnalyzeProductUseCase @Inject constructor() {
     operator fun invoke(product: Product, userProfile: UserProfile): AnalysisResult {
-        val userAllergensByTag = userProfile.allergens.associateBy { it.tag.lowercase() }
-        
-        // Zderzenie alergenów produktu z profilem użytkownika
-        val matchedAllergens = product.allergens.mapNotNull { userAllergensByTag[it.lowercase()] }.distinct()
-        val matchedTraces = product.traces.mapNotNull { userAllergensByTag[it.lowercase()] }.distinct()
+        // Zderzenie alergenów produktu z profilem użytkownika.
+        // Tagi z Open Food Facts bywają zlepione lub podane w innym języku, więc
+        // dopasowanie idzie przez normalizujący matcher, a nie przez porównanie ciągów.
+        val allergenMatch = AllergenTagMatcher.match(product.allergens, userProfile.allergens)
+        val traceMatch = AllergenTagMatcher.match(product.traces, userProfile.allergens)
+        val matchedAllergens = allergenMatch.matched
+        val matchedTraces = traceMatch.matched
 
         val dietWarnings = mutableListOf<String>()
         val dataWarnings = mutableListOf<String>()
@@ -25,6 +28,14 @@ class AnalyzeProductUseCase @Inject constructor() {
             (!product.allergenDataAvailable || !product.traceDataAvailable)
         ) {
             dataWarnings += "Baza produktu nie zawiera kompletnej informacji o alergenach i ich śladach."
+        }
+
+        // Tag, którego nie potrafimy przypisać do żadnego alergenu, to nadal deklarowany
+        // alergen — milczące potraktowanie go jako nieszkodliwego byłoby fałszywym negatywem.
+        val unrecognizedTags = (allergenMatch.unrecognized + traceMatch.unrecognized).distinct()
+        if (userProfile.allergens.isNotEmpty() && unrecognizedTags.isNotEmpty()) {
+            dataWarnings += "Produkt zawiera oznaczenia alergenów, których nie udało się " +
+                "jednoznacznie rozpoznać: ${unrecognizedTags.joinToString()}. Sprawdź etykietę."
         }
 
         when (userProfile.diet) {
