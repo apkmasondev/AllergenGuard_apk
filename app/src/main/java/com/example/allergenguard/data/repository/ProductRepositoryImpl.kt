@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 import java.io.IOException
 import javax.inject.Inject
@@ -57,8 +58,23 @@ class ProductRepositoryImpl @Inject constructor(
         } catch (e: HttpException) {
             emit(Resource.Error("Błąd serwera Open Food Facts.", data = localProduct?.toDomainModel()))
             return@flow
+        } catch (e: SerializationException) {
+            // Przy ograniczaniu ruchu Open Food Facts odpowiada stroną HTML ze statusem 200.
+            // Bez tego przypadku użytkownik zobaczyłby surowy komunikat parsera.
+            emit(
+                Resource.Error(
+                    "Nieoczekiwana odpowiedź serwera Open Food Facts. Spróbuj ponownie za chwilę.",
+                    data = localProduct?.toDomainModel()
+                )
+            )
+            return@flow
         } catch (e: Exception) {
-            emit(Resource.Error(e.localizedMessage ?: "Wystąpił nieznany błąd.", data = localProduct?.toDomainModel()))
+            emit(
+                Resource.Error(
+                    "Wystąpił nieznany błąd podczas pobierania produktu.",
+                    data = localProduct?.toDomainModel()
+                )
+            )
             return@flow
         }
 
