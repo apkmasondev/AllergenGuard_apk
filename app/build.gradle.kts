@@ -89,9 +89,6 @@ dependencies {
   androidTestImplementation(libs.androidx.test.runner)
   androidTestImplementation(libs.androidx.test.espresso.core)
 
-  // Navigation
-  implementation(libs.navigation.compose)
-
   // Hilt
   implementation(libs.hilt.android)
   ksp(libs.hilt.compiler)

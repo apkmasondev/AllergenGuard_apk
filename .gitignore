@@ -26,3 +26,16 @@ out/
 app/build/
 .kotlin/
 landing-page/
+
+# Klucze podpisujace i sekrety - nigdy nie moga trafic do repozytorium.
+# Utrata release-key.jks uniemozliwia wydanie aktualizacji tej samej aplikacji,
+# wiec plik trzymamy poza repo (kopia w managerze hasel).
+*.jks
+*.keystore
+*.p12
+*.pepk
+keystore.properties
+google-services.json
+
+# Podpisane wydania sa wersjonowane swiadomie, mimo globalnej reguly *.apk wyzej.
+!releases/*.apk
