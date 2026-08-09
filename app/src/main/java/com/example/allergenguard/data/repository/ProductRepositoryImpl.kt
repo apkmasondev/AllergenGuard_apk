@@ -4,6 +4,8 @@ import com.example.allergenguard.data.local.ProductDao
 import com.example.allergenguard.data.local.ProductEntity
 import com.example.allergenguard.data.remote.OpenFoodFactsApi
 import com.example.allergenguard.data.remote.dto.ProductResponseDto
+import com.example.allergenguard.domain.model.Allergen
+import com.example.allergenguard.domain.model.AllergenTagMatcher
 import com.example.allergenguard.domain.model.Product
 import com.example.allergenguard.domain.model.DietCompatibility
 import com.example.allergenguard.domain.repository.ProductRepository
@@ -14,6 +16,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 import java.io.IOException
 import javax.inject.Inject
@@ -55,8 +58,23 @@ class ProductRepositoryImpl @Inject constructor(
         } catch (e: HttpException) {
             emit(Resource.Error("Błąd serwera Open Food Facts.", data = localProduct?.toDomainModel()))
             return@flow
+        } catch (e: SerializationException) {
+            // Przy ograniczaniu ruchu Open Food Facts odpowiada stroną HTML ze statusem 200.
+            // Bez tego przypadku użytkownik zobaczyłby surowy komunikat parsera.
+            emit(
+                Resource.Error(
+                    "Nieoczekiwana odpowiedź serwera Open Food Facts. Spróbuj ponownie za chwilę.",
+                    data = localProduct?.toDomainModel()
+                )
+            )
+            return@flow
         } catch (e: Exception) {
-            emit(Resource.Error(e.localizedMessage ?: "Wystąpił nieznany błąd.", data = localProduct?.toDomainModel()))
+            emit(
+                Resource.Error(
+                    "Wystąpił nieznany błąd podczas pobierania produktu.",
+                    data = localProduct?.toDomainModel()
+                )
+            )
             return@flow
         }
 
@@ -87,8 +105,14 @@ fun ProductResponseDto.toEntity(
 
     val veganStatus = analysisTags.toCompatibility("en:vegan", "en:non-vegan")
     val vegetarianStatus = analysisTags.toCompatibility("en:vegetarian", "en:non-vegetarian")
+    // Gluten bywa opisany tagiem pochodnym (en:wheat, fr:avoine), więc rozpoznanie
+    // idzie przez ten sam normalizator co analiza profilu, a nie przez porównanie ciągów.
+    val containsGluten = AllergenTagMatcher
+        .match(allergenTags, listOf(Allergen.GLUTEN))
+        .matched
+        .isNotEmpty()
     val glutenFreeStatus = when {
-        allergenTags.any { it.equals("en:gluten", ignoreCase = true) } -> DietCompatibility.INCOMPATIBLE
+        containsGluten -> DietCompatibility.INCOMPATIBLE
         labelTags.contains("en:gluten-free") -> DietCompatibility.COMPATIBLE
         else -> DietCompatibility.UNKNOWN
     }
@@ -105,8 +129,8 @@ fun ProductResponseDto.toEntity(
         veganStatus = veganStatus.name,
         vegetarianStatus = vegetarianStatus.name,
         glutenFreeStatus = glutenFreeStatus.name,
-        allergenDataAvailable = product.allergensTags != null,
-        traceDataAvailable = product.tracesTags != null,
+        allergenDataAvailable = hasAllergenData(product.allergensTags, product.ingredientsText),
+        traceDataAvailable = hasAllergenData(product.tracesTags, product.ingredientsText),
         proteins = product.nutriments?.proteins100g,
         carbohydrates = product.nutriments?.carbohydrates100g,
         fats = product.nutriments?.fat100g,
@@ -114,6 +138,22 @@ fun ProductResponseDto.toEntity(
         lastUpdated = timestamp,
         isFavorite = isFavorite
     )
+}
+
+/**
+ * Czy lista tagów alergenów niesie realną informację.
+ *
+ * Open Food Facts prawie zawsze zwraca `allergens_tags`/`traces_tags` jako tablicę —
+ * dla produktu bez wpisanych danych jest to pusta tablica, a nie `null`. Sprawdzanie
+ * samego `!= null` uznawało więc „brak danych" za „brak alergenów" i pozwalało
+ * wystawić status SAFE produktowi, o którym nic nie wiadomo.
+ *
+ * Pusta lista jest wiarygodna tylko wtedy, gdy rekord ma wpisany skład — bo to z niego
+ * OFF wyprowadza alergeny. Bez składu pusta lista oznacza po prostu brak danych.
+ */
+private fun hasAllergenData(tags: List<String>?, ingredientsText: String?): Boolean {
+    if (tags == null) return false
+    return tags.isNotEmpty() || !ingredientsText.isNullOrBlank()
 }
 
 private fun List<String>.toCompatibility(

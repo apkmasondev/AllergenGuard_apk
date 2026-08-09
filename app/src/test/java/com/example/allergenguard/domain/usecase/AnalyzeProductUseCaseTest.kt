@@ -217,6 +217,49 @@ class AnalyzeProductUseCaseTest {
     }
 
     @Test
+    fun `glued trace tags from a real product still raise a WARNING`() {
+        // traces_tags dla kodu 4008400402222 przychodzi jako jeden ciag z separatorami U+001F.
+        val us = 31.toChar().toString()
+        val product = Product(
+            barcode = "4008400402222",
+            name = "Nutella",
+            ingredients = "Cukier, olej palmowy, orzechy laskowe",
+            allergens = listOf("en:milk", "en:nuts", "en:soybeans"),
+            traces = listOf("en:${us}en:${us}en:milk$us  ${us}en:nuts$us  ${us}en:soybeans$us"),
+            imageUrl = null,
+            allergenDataAvailable = true,
+            traceDataAvailable = true
+        )
+        val profile = UserProfile(allergens = listOf(Allergen.MILK), diet = Diet.NONE)
+
+        val result = analyzeProductUseCase(product, profile)
+
+        assertEquals(SafetyStatus.DANGER, result.status)
+        assertTrue(result.matchedTraces.contains(Allergen.MILK))
+    }
+
+    @Test
+    fun `unrecognized allergen tag downgrades the result to UNKNOWN instead of SAFE`() {
+        val product = Product(
+            barcode = "123",
+            name = "Test",
+            ingredients = "Platki zbozowe",
+            allergens = listOf("xx:nieznany-alergen"),
+            traces = emptyList(),
+            imageUrl = null,
+            allergenDataAvailable = true,
+            traceDataAvailable = true
+        )
+        val profile = UserProfile(allergens = listOf(Allergen.MILK), diet = Diet.NONE)
+
+        val result = analyzeProductUseCase(product, profile)
+
+        assertEquals(SafetyStatus.UNKNOWN, result.status)
+        assertTrue(result.matchedAllergens.isEmpty())
+        assertTrue(result.dataWarnings.any { it.contains("nieznany-alergen") })
+    }
+
+    @Test
     fun `when gluten free diet and product contains gluten, return DANGER`() {
         val product = Product(
             barcode = "123",

@@ -248,10 +248,9 @@ fun HistoryItem(
             if (onFavoriteToggle != null || onDelete != null) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     onFavoriteToggle?.let { toggleFavorite ->
-                        IconButton(
-                            onClick = toggleFavorite,
-                            modifier = Modifier.size(40.dp)
-                        ) {
+                        // Bez nadpisywania rozmiaru IconButton zachowuje domyślne 48 dp,
+                        // czyli minimalny cel dotyku wymagany przez wytyczne dostępności.
+                        IconButton(onClick = toggleFavorite) {
                             Icon(
                                 imageVector = if (entry.isFavorite) {
                                     Icons.Default.Favorite
@@ -274,10 +273,7 @@ fun HistoryItem(
                         }
                     }
                     onDelete?.let { delete ->
-                        IconButton(
-                            onClick = delete,
-                            modifier = Modifier.size(40.dp)
-                        ) {
+                        IconButton(onClick = delete) {
                             Icon(
                                 Icons.Default.Delete,
                                 contentDescription = stringResource(R.string.action_delete)

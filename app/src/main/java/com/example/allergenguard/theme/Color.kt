@@ -8,6 +8,13 @@ val BrandBlue = Color(0xFF2563EB)
 val BrandBlueLight = Color(0xFF60A5FA)
 val BrandViolet = Color(0xFF7C3AED)
 
+// Semantyczna para dla statusu WARNING. Material nie ma roli "warning", a status
+// „możliwe ślady" musi być czytelny w obu motywach, bo niesie informację o bezpieczeństwie.
+val WarningContainerLight = Color(0xFFFFECB3)
+val OnWarningContainerLight = Color(0xFF4A2800)
+val WarningContainerDark = Color(0xFF5C3D00)
+val OnWarningContainerDark = Color(0xFFFFE0A3)
+
 val Slate950 = Color(0xFF020617)
 val Slate900 = Color(0xFF0F172A)
 val Slate800 = Color(0xFF1E293B)
