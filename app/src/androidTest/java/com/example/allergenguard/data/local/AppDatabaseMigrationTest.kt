@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.allergenguard.domain.model.UserProfile
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -89,8 +90,51 @@ class AppDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migration7To8AddsHistoryIndicesWithoutLosingEntries() {
+        migrationHelper.createDatabase(HISTORY_INDEX_TEST_DATABASE, 7).apply {
+            execSQL(
+                """
+                INSERT INTO scan_history (barcode, productName, imageUrl, status, scannedAt)
+                VALUES ('123', 'Test product', NULL, 'DANGER', 100)
+                """.trimIndent()
+            )
+            close()
+        }
+
+        val migratedDatabase = migrationHelper.runMigrationsAndValidate(
+            HISTORY_INDEX_TEST_DATABASE,
+            8,
+            true,
+            AppDatabase.MIGRATION_7_8
+        )
+        try {
+            migratedDatabase.query(
+                "SELECT productName, status FROM scan_history WHERE barcode = '123'"
+            ).use { cursor ->
+                cursor.moveToFirst()
+                assertEquals("Test product", cursor.getString(0))
+                assertEquals("DANGER", cursor.getString(1))
+            }
+
+            val indexNames = mutableListOf<String>()
+            migratedDatabase.query(
+                "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'scan_history'"
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    indexNames += cursor.getString(0)
+                }
+            }
+            assertTrue(indexNames.contains("index_scan_history_scannedAt"))
+            assertTrue(indexNames.contains("index_scan_history_barcode"))
+        } finally {
+            migratedDatabase.close()
+        }
+    }
+
     private companion object {
         const val TEST_DATABASE = "migration-5-6-test"
         const val FAVORITES_TEST_DATABASE = "migration-6-7-test"
+        const val HISTORY_INDEX_TEST_DATABASE = "migration-7-8-test"
     }
 }
