@@ -39,7 +39,7 @@ udostępnia niemutowalny `StateFlow`. UI nie korzysta bezpośrednio z DAO ani AP
 ## Dane i prywatność
 
 - Room jest źródłem prawdy dla profilu, produktów i historii.
-- Baza ma wersję 7; migracje są jawne, a schematy są eksportowane do `app/schemas`.
+- Baza ma wersję 8; migracje są jawne, a schematy są eksportowane do `app/schemas`.
 - Profil i historia są wykluczone z backupu oraz transferu między urządzeniami.
 - Wynik nie zastępuje etykiety produktu; brak informacji w Open Food Facts jest
   prezentowany jako `UNKNOWN`.

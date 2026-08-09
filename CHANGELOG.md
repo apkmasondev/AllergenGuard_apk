@@ -16,7 +16,11 @@ All notable changes to this project will be documented in this file.
 - Metadane źródła i czasu aktualizacji produktu na ekranie wyniku.
 - Ocena kompletności danych produktu uwzględniająca dane wymagane przez aktywną dietę.
 - Jawne migracje Room: `MIGRATION_4_5` dla onboardingu i historii, `MIGRATION_5_6`
-  dla celu kalorycznego oraz `MIGRATION_6_7` dla ulubionych produktów.
+  dla celu kalorycznego, `MIGRATION_6_7` dla ulubionych produktów oraz `MIGRATION_7_8`
+  dodająca indeksy `scannedAt` i `barcode` na tabeli historii.
+- Podpisywanie wydania oparte na `keystore.properties` spoza repozytorium oraz
+  minifikacja R8 wraz z regułami chroniącymi nazwy stałych enum, rejestratory ML Kit
+  i serializatory DTO.
 
 ### Changed
 
@@ -30,6 +34,17 @@ All notable changes to this project will be documented in this file.
 - Wspólne karty, nagłówki, kształty i odstępy przeniesiono do reużywalnych komponentów
   oraz semantycznych tokenów UI.
 - Teksty interfejsu przeniesiono do `strings.xml`.
+
+### Security
+
+- Dopasowanie alergenów rozpoznaje tagi Open Food Facts podane w innym języku
+  (`fr:avoine`), zlepione w jeden ciąg znakami sterującymi oraz pochodne z taksonomii
+  (`en:wheat`, `en:hazelnut`, `en:cream`). Wcześniejsze dosłowne porównanie ciągów
+  przepuszczało realne produkty jako bezpieczne.
+- Nierozpoznany tag alergenu sprowadza wynik do `UNKNOWN` i jest wypisywany
+  użytkownikowi, zamiast być milcząco pominięty.
+- Pusta lista alergenów z Open Food Facts nie jest już traktowana jako potwierdzony brak
+  alergenów, chyba że produkt ma wpisany skład.
 
 ### Fixed
 
